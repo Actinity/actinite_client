@@ -1,0 +1,36 @@
+{
+  "name": "actinity/actinite-client",
+  "require-dev": {
+    "orchestra/testbench": "^8.5",
+    "phpunit/phpunit": "^10.1"
+  },
+  "autoload": {
+    "psr-4": {
+      "Actinity\\ActiniteClient\\": "src"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "Tests\\": "tests/",
+      "Database\\": "database/"
+    }
+  },
+  "extra": {
+    "laravel": {
+      "providers": [
+        "Actinity\\ActiniteClient\\ActiniteClientServiceProvider"
+      ]
+    }
+  },
+  "config": {
+    "optimize-autoloader": true,
+    "preferred-install": "dist",
+    "sort-packages": true,
+    "allow-plugins": {
+      "pestphp/pest-plugin": true,
+      "php-http/discovery": true
+    }
+  },
+  "minimum-stability": "dev",
+  "prefer-stable": true
+}

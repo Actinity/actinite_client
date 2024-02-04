@@ -1,0 +1,49 @@
+[
+    {
+        "id": 1,
+        "parent_id": null,
+        "name": "Root",
+        "published": ["en_GB","en_AU","fr_BE","fr_FR","en_US"]
+    },
+    {
+        "id": 2,
+        "name": "Home",
+        "parent_id": 1,
+        "is_routable": 1,
+        "published": ["en_GB","en_AU","fr_BE","fr_FR","en_US"],
+        "content": {
+            "label": [
+                {"locale": "en", "value": "Home"}
+            ]
+        },
+        "url": "/"
+    },
+    {
+        "id": 3,
+        "name": "About us",
+        "parent_id": 1,
+        "is_routable": 1,
+        "published": ["en_GB","en_AU","fr_FR","en_US"],
+        "content": {
+            "label": [
+                {"locale": "en_AU", "value": "Aboutwozza", "specificity": 5},
+                {"locale": "fr", "value": "À propos"},
+                {"locale": "en", "value": "About us"}
+            ]
+        },
+        "url": "/about-us"
+    },
+    {
+        "id": 4,
+        "name": "Services",
+        "parent_id": 1,
+        "is_routable": 1,
+        "published": ["en_GB","en_AU","fr_BE","fr_FR","en_US"],
+        "content": {
+            "label": [
+                {"locale": "en", "value": "Services"}
+            ]
+        },
+        "url": "/services"
+    }
+]
