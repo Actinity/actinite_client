@@ -17,6 +17,16 @@ return new class extends Migration
             $table->string('name');
             $table->unsignedBigInteger('parent_id')->nullable();
             $table->boolean('is_routable')->default(0);
+            $table->string('ref')->nullable();
+            $table->unsignedBigInteger('ordering')->default(0);
+
+            $table->unique('ref');
+
+            $table->foreign('parent_id')
+                ->references('id')
+                ->on('ac_published_nodes')
+                ->onUpdate('cascade')
+                ->onDelete('cascade');
         });
 
         Schema::create('ac_published_content', function (Blueprint $table) {
@@ -26,6 +36,12 @@ return new class extends Migration
             $table->string('locale');
             $table->smallInteger('specificity');
             $table->text('content');
+
+            $table->unique([
+                'node_id',
+                'field',
+                'locale'
+            ]);
 
             $table->foreign('node_id')
                 ->references('id')
@@ -39,7 +55,7 @@ return new class extends Migration
             $table->unsignedBigInteger('node_id');
             $table->string('locale');
 
-            $table->index(['node_id','locale']);
+            $table->unique(['node_id','locale']);
 
             $table->foreign('node_id')
                 ->references('id')
