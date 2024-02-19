@@ -27,7 +27,7 @@
         "content": {
             "label": [
                 {"locale": "en_AU", "value": "Aboutwozza", "specificity": 5},
-                {"locale": "fr", "value": "À propos"},
+                {"locale": "fr", "value": "À propos", "specificity": 1},
                 {"locale": "en", "value": "About us"}
             ]
         },

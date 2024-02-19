@@ -1,6 +1,6 @@
 <?php
 
-namespace Database\Seeders;
+namespace Database\seeders;
 
 // use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
@@ -36,7 +36,7 @@ class DatabaseSeeder extends Seeder
                             'field' => $field,
                             'locale' => $entry->locale,
                             'content' => $entry->value,
-                            'specificity' => $entry->specificity ?? 1,
+                            'specificity' => $entry->specificity ?? 0,
                     ]);
                 }
             }
