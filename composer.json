@@ -1,5 +1,8 @@
 {
   "name": "actinity/actinite-client",
+  "require": {
+    "php": "^8.2"
+  },
   "require-dev": {
     "orchestra/testbench": "^8.5",
     "phpunit/phpunit": "^10.1"
@@ -7,7 +10,10 @@
   "autoload": {
     "psr-4": {
       "Actinity\\ActiniteClient\\": "src"
-    }
+    },
+    "files": [
+      "src/helpers.php"
+    ]
   },
   "autoload-dev": {
     "psr-4": {
@@ -21,16 +27,5 @@
         "Actinity\\ActiniteClient\\ActiniteClientServiceProvider"
       ]
     }
-  },
-  "config": {
-    "optimize-autoloader": true,
-    "preferred-install": "dist",
-    "sort-packages": true,
-    "allow-plugins": {
-      "pestphp/pest-plugin": true,
-      "php-http/discovery": true
-    }
-  },
-  "minimum-stability": "dev",
-  "prefer-stable": true
+  }
 }
