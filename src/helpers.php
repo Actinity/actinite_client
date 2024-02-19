@@ -57,3 +57,18 @@ if(! function_exists('_t')) {
         return $ref;
     }
 }
+
+function getValidTagIdsForType($type): \Illuminate\Support\Collection
+{
+    // TODO: This is pretty ungainly. Should have a class helper or something.
+
+    return \Illuminate\Support\Facades\DB::table('ac_published_relations')
+        ->join('ac_published_nodes','r_from','=','ac_published_nodes.id')
+        ->join('ac_published_locales','ac_published_locales.node_id','=','ac_published_nodes.id')
+        ->selectRaw('distinct r_to')
+        ->where('r_name','tag')
+        ->where('locale','en_US')
+        ->whereIn('ac_published_nodes.type',explode('|','webinar'))
+        ->get()
+        ->pluck('r_to');
+}
