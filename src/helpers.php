@@ -67,8 +67,8 @@ function getValidTagIdsForType($type): \Illuminate\Support\Collection
         ->join('ac_published_locales','ac_published_locales.node_id','=','ac_published_nodes.id')
         ->selectRaw('distinct r_to')
         ->where('r_name','tag')
-        ->where('locale','en_US')
-        ->whereIn('ac_published_nodes.type',explode('|','webinar'))
+        ->where('locale',session('locale'))
+        ->whereIn('ac_published_nodes.type',explode('|',$type))
         ->get()
         ->pluck('r_to');
 }
