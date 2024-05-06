@@ -33,8 +33,7 @@ return new class extends Migration
             $table->id();
             $table->unsignedBigInteger('node_id');
             $table->string('field');
-            $table->string('locale');
-            $table->smallInteger('specificity');
+            $table->string('locale')->nullable();
             $table->text('content');
 
             $table->unique([

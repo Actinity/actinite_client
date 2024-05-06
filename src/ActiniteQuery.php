@@ -1,11 +1,8 @@
 <?php
 
 namespace Actinity\ActiniteClient;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Iterator;
 
 class ActiniteQuery
 {
@@ -13,6 +10,8 @@ class ActiniteQuery
     private $loaded = false;
     private $locale = 'en_US';
     private $params = [];
+
+    private $where = [];
 
     public function __construct(string $locale)
     {
@@ -28,6 +27,17 @@ class ActiniteQuery
     {
         $this->loadIfNotLoaded();
         return collect($this->nodes);
+    }
+
+    public function contentWhere($field,$operator,$value = null): ActiniteQuery
+    {
+        $this->where[] = [
+            'field' => $field,
+            'operator' => $value ? $operator : '=',
+            'value' => $value ? $value : $operator,
+        ];
+
+        return $this;
     }
 
     public function first()
@@ -77,7 +87,7 @@ class ActiniteQuery
         }
 
         if($this->params['type'] ?? false) {
-            $nodes->whereIn('type',explode('|',$this->params['type']));
+            $nodes->whereIn('type',(new ActiniteTypes)->mergeDescendants(explode("|", $this->params['type'])));
         }
 
         if($this->params['routable'] ?? false) {
@@ -89,19 +99,40 @@ class ActiniteQuery
             $nodes->where('name','like','%'.urldecode($this->params['search']).'%');
         }
 
+        $whereIterator = 1;
+        foreach($this->where as $clause) {
+            $alias = 'acc_'.$whereIterator;
+
+            $nodes->join(DB::raw("ac_published_content as {$alias}"),function($join) use ($alias,$clause) {
+                $join->on($alias.'.node_id','=','ac_published_nodes.id')
+                    ->where(function($sub) use ($alias) {
+                        $sub->where($alias.'.locale', DB::raw('ac_published_locales.locale'))
+                            ->orWhereNull($alias.'.locale');
+                    })
+                    ->where($alias.'.field', $clause['field'])
+                    ->where($alias.'.content', $clause['operator'], $clause['value']);
+            });
+
+            $whereIterator++;
+        }
+
+
         if(
             ($this->params['type'] ?? false)
             && ($this->params['sortBy'] ?? false)
             && $this->params['sortBy'] !== 'ordering'
         ) {
-            $type = (new ActiniteTypes())->get($this->params['type']);
+            $supportedFields = (new ActiniteTypes())->supportedFields($this->params['type']);
 
-            if($type && $type->fields()->get($this->params['sortBy'])) {
+            if($supportedFields->contains($this->params['sortBy'])) {
 
-                $nodes->join('ac_published_content',function($join) {
+                $nodes->leftJoin('ac_published_content',function($join) {
                     $join->on('ac_published_content.node_id','=','ac_published_nodes.id')
-                        ->where('ac_published_content.locale','=',DB::raw('ac_published_locales.locale'))
-                        ->where('ac_published_content.field','=',$this->params['sortBy']);
+                        ->where(function($sub) {
+                            $sub->where('ac_published_content.locale', DB::raw('ac_published_locales.locale'))
+                                ->orWhereNull('ac_published_content.locale');
+                        })
+                        ->where('ac_published_content.field', $this->params['sortBy']);
                 });
 
                 $nodes->orderBy('ac_published_content.content', $this->params['sortDir'] ?? 'asc');
@@ -124,11 +155,7 @@ class ActiniteQuery
 
     private function hydrateContent(Collection $nodes): Collection
     {
-        $content = DB::table('ac_published_content')
-            ->whereIn('node_id',$nodes->pluck('id'))
-            ->where('locale',$this->locale)
-            ->get()
-            ->groupBy('node_id');
+        $content = $this->contentQuery($nodes->pluck('id'));
 
         $hydrated = collect();
 
@@ -149,12 +176,7 @@ class ActiniteQuery
     {
         $nodes = $this->query()->paginate($perPage);
 
-        $content = DB::table('ac_published_content')
-            ->whereIn('node_id',collect($nodes->items())->pluck('id'))
-            ->where('locale',$this->locale)
-            ->get()
-            ->groupBy('node_id');
-
+        $content = $this->contentQuery(collect($nodes->items())->pluck('id'));
 
         $nodes->through(function($node) use ($content) {
             $relevant = $content->get($node->id)?->keyBy('field') ?: collect();
@@ -167,6 +189,18 @@ class ActiniteQuery
         });
 
         return $nodes;
+    }
+
+    private function contentQuery(Collection $ids)
+    {
+        return DB::table('ac_published_content')
+            ->whereIn('node_id',$ids)
+            ->where(function($sub) {
+                $sub->where('locale',$this->locale)
+                    ->orWhereNull('locale');
+            })
+            ->get()
+            ->groupBy('node_id');
     }
 
     private function loadIfNotLoaded()

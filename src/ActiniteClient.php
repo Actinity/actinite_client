@@ -8,9 +8,10 @@ use Illuminate\Support\Facades\DB;
 class ActiniteClient
 {
     private string $locale = 'en_GB';
-    public function setLocale(string $locale): void
+    public function setLocale(string $locale): ActiniteClient
     {
         $this->locale = $locale;
+        return $this;
     }
 
     public function query(string $query): ActiniteQuery

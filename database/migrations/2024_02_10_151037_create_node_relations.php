@@ -13,6 +13,7 @@ return new class extends Migration
             $table->string('r_name');
             $table->unsignedBigInteger('r_from');
             $table->unsignedBigInteger('r_to');
+            $table->unsignedBigInteger('r_order')->default(0);
 
             $table->unique(['r_from','r_name','r_to']);
 

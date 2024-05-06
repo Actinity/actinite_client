@@ -1,6 +1,6 @@
 <?php
 
-namespace Actinity\tests\Unit;
+namespace Actinity\Tests\Unit;
 
 use Actinity\ActiniteClient\ActiniteClient;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
@@ -32,7 +32,7 @@ class BasicTest extends TestCase
 
     public function test_navigation_can_be_fetched()
     {
-        $this->assertCount(3,$this->actinite->query('parent=1'));
+        $this->assertCount(3,$this->actinite->query('parent=1')->collect());
     }
 
     public function test_a_node_can_be_translated()
@@ -56,7 +56,7 @@ class BasicTest extends TestCase
     public function test_a_node_can_be_missing_in_a_locale()
     {
         $this->actinite->setLocale('fr_BE');
-        $this->assertCount(2,$this->actinite->query('parent=1'));
+        $this->assertCount(2,$this->actinite->query('parent=1')->collect());
         $this->assertNull($this->actinite->get(3));
     }
 

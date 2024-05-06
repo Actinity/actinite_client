@@ -2,6 +2,8 @@
 
 namespace Actinity\ActiniteClient;
 
+use Illuminate\Support\Collection;
+
 class ActiniteTypes
 {
     public function get(string $type): ?Type
@@ -14,8 +16,20 @@ class ActiniteTypes
 
         $type['fields'] = $this->resolveFields($type);
 
-
         return new Type($type);
+    }
+
+    public function mergeDescendants(array $types): array
+    {
+        $all = [...$types];
+        foreach($types as $target) {
+            foreach(config('actinite.types') as $potentialType => $potentialTypeConfig) {
+                if(in_array($target,($potentialTypeConfig['inherits'] ?? []))) {
+                    $all[] = $potentialType;
+                }
+            }
+        }
+        return array_unique($all);
     }
 
     private function resolveFields(array $config): array
@@ -30,5 +44,18 @@ class ActiniteTypes
         }
 
         return $fields;
+    }
+
+    public function supportedFields(string $typeString): Collection
+    {
+        $fields = [];
+        foreach(explode("|",$typeString) as $oneType) {
+            $type = $this->get($oneType);
+            if($type) {
+                $fields = [...$fields,...$type->fields()->keys()];
+            }
+        }
+
+        return collect(array_unique($fields));
     }
 }

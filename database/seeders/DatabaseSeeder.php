@@ -36,7 +36,6 @@ class DatabaseSeeder extends Seeder
                             'field' => $field,
                             'locale' => $entry->locale,
                             'content' => $entry->value,
-                            'specificity' => $entry->specificity ?? 0,
                     ]);
                 }
             }

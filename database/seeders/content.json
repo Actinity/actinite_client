@@ -10,13 +10,12 @@
         "name": "Home",
         "parent_id": 1,
         "is_routable": 1,
-        "published": ["en_GB","en_AU","fr_BE","fr_FR","en_US"],
+        "published": ["en_GB", "fr_BE"],
         "content": {
             "label": [
-                {"locale": "en", "value": "Home"}
+                { "locale": "en_GB", "value": "Home" }
             ]
-        },
-        "url": "/"
+        }
     },
     {
         "id": 3,
@@ -26,12 +25,11 @@
         "published": ["en_GB","en_AU","fr_FR","en_US"],
         "content": {
             "label": [
-                {"locale": "en_AU", "value": "Aboutwozza", "specificity": 5},
-                {"locale": "fr", "value": "À propos", "specificity": 1},
-                {"locale": "en", "value": "About us"}
+                { "locale": "en_AU", "value": "Aboutwozza" },
+                { "locale": "fr_FR", "value": "À propos" },
+                { "locale": "en_US", "value": "About us" }
             ]
-        },
-        "url": "/about-us"
+        }
     },
     {
         "id": 4,
@@ -41,9 +39,8 @@
         "published": ["en_GB","en_AU","fr_BE","fr_FR","en_US"],
         "content": {
             "label": [
-                {"locale": "en", "value": "Services"}
+                { "locale": "en_GB", "value": "Services" }
             ]
-        },
-        "url": "/services"
+        }
     }
 ]
