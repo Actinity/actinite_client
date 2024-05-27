@@ -22,7 +22,7 @@ class DatabaseSeeder extends Seeder
             DB::table('ac_published_nodes')
                 ->insert([
                     'id' => $row->id,
-                    'type' => $row->type ?? 'string',
+                    '_definition' => $row->definition ?? 'string',
                     'name' => $row->name ?? null,
                     'is_routable' => $row->is_routable ?? false,
                     'parent_id' => $row->parent_id ?? null,

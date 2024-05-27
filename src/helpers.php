@@ -58,7 +58,7 @@ if(! function_exists('_t')) {
     }
 }
 
-function getValidTagIdsForType($type): \Illuminate\Support\Collection
+function getValidTagIdsForDefinition($definition): \Illuminate\Support\Collection
 {
     // TODO: This is pretty ungainly. Should have a class helper or something.
 
@@ -68,7 +68,7 @@ function getValidTagIdsForType($type): \Illuminate\Support\Collection
         ->selectRaw('distinct r_to')
         ->where('r_name','tag')
         ->where('locale',session('locale'))
-        ->whereIn('ac_published_nodes.type',explode('|',$type))
+        ->whereIn('ac_published_nodes._definition',explode('|',$definition))
         ->get()
         ->pluck('r_to');
 }

@@ -4,7 +4,7 @@ namespace Actinity\ActiniteClient;
 
 use Illuminate\Support\Collection;
 
-class Type
+class Definition
 {
     private $data;
     public function __construct(array $data)

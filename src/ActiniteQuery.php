@@ -75,7 +75,7 @@ class ActiniteQuery
         }
 
         if($this->params['ref'] ?? false) {
-            $nodes->where('ac_published_nodes.ref',$this->params['ref']);
+            $nodes->where('ac_published_nodes._ref',$this->params['ref']);
         }
 
         if($this->params['in'] ?? false) {
@@ -86,8 +86,8 @@ class ActiniteQuery
             $nodes->where('parent_id',$this->params['parent']);
         }
 
-        if($this->params['type'] ?? false) {
-            $nodes->whereIn('type',(new ActiniteTypes)->mergeDescendants(explode("|", $this->params['type'])));
+        if($this->params['definition'] ?? false) {
+            $nodes->whereIn('_definition',(new ActiniteDefinitions)->mergeDescendants(explode("|", $this->params['definition'])));
         }
 
         if($this->params['routable'] ?? false) {
@@ -118,11 +118,10 @@ class ActiniteQuery
 
 
         if(
-            ($this->params['type'] ?? false)
+            ($this->params['definition'] ?? false)
             && ($this->params['sortBy'] ?? false)
-            && $this->params['sortBy'] !== 'ordering'
         ) {
-            $supportedFields = (new ActiniteTypes())->supportedFields($this->params['type']);
+            $supportedFields = (new ActiniteDefinitions())->supportedFields($this->params['definition']);
 
             if($supportedFields->contains($this->params['sortBy'])) {
 
@@ -137,12 +136,8 @@ class ActiniteQuery
 
                 $nodes->orderBy('ac_published_content.content', $this->params['sortDir'] ?? 'asc');
 
-            } else {
-                $nodes->orderBy('ordering');
             }
 
-        } else {
-            $nodes->orderBy('ordering');
         }
 
         return $nodes;

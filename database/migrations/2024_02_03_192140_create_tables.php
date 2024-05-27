@@ -13,20 +13,9 @@ return new class extends Migration
     {
         Schema::create('ac_published_nodes', function (Blueprint $table) {
             $table->id();
-            $table->string('type');
-            $table->string('name');
-            $table->unsignedBigInteger('parent_id')->nullable();
-            $table->boolean('is_routable')->default(0);
-            $table->string('ref')->nullable();
-            $table->unsignedBigInteger('ordering')->default(0);
-
-            $table->unique('ref');
-
-            $table->foreign('parent_id')
-                ->references('id')
-                ->on('ac_published_nodes')
-                ->onUpdate('cascade')
-                ->onDelete('cascade');
+            $table->string('_definition');
+            $table->string('_name');
+            $table->string('_ref')->nullable()->unique();
         });
 
         Schema::create('ac_published_content', function (Blueprint $table) {
