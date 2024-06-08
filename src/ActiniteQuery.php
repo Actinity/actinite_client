@@ -138,6 +138,8 @@ class ActiniteQuery
 
             }
 
+        } else if($this->params['relatedTo'] ?? false) {
+            $nodes->orderBy('r_order');
         }
 
         return $nodes;
