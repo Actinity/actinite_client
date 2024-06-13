@@ -8,6 +8,12 @@ use Illuminate\Support\Facades\DB;
 class ActiniteClient
 {
     private string $locale = 'en_GB';
+
+    public function __construct()
+    {
+        $this->locale = config('actinite.default.locale',$this->locale);
+    }
+
     public function setLocale(string $locale): ActiniteClient
     {
         $this->locale = $locale;
