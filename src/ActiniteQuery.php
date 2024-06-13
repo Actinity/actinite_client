@@ -12,6 +12,7 @@ class ActiniteQuery
     private $params = [];
 
     private $where = [];
+    private $whereIn = [];
 
     public function __construct(string $locale)
     {
@@ -27,6 +28,16 @@ class ActiniteQuery
     {
         $this->loadIfNotLoaded();
         return collect($this->nodes);
+    }
+
+    public function contentWhereIn(string $field,array $values): ActiniteQuery
+    {
+        $this->whereIn[] = [
+            'field' => $field,
+            'values' => $values,
+        ];
+
+        return $this;
     }
 
     public function contentWhere($field,$operator,$value = null): ActiniteQuery
@@ -111,6 +122,22 @@ class ActiniteQuery
                     })
                     ->where($alias.'.field', $clause['field'])
                     ->where($alias.'.content', $clause['operator'], $clause['value']);
+            });
+
+            $whereIterator++;
+        }
+
+        foreach($this->whereIn as $clause) {
+            $alias = 'acc_'.$whereIterator;
+
+            $nodes->join(DB::raw("ac_published_content as {$alias}"),function($join) use ($alias,$clause) {
+                $join->on($alias.'.node_id','=','ac_published_nodes.id')
+                    ->where(function($sub) use ($alias) {
+                        $sub->where($alias.'.locale', DB::raw('ac_published_locales.locale'))
+                            ->orWhereNull($alias.'.locale');
+                    })
+                    ->where($alias.'.field', $clause['field'])
+                    ->whereIn($alias.'.content', $clause['values']);
             });
 
             $whereIterator++;
