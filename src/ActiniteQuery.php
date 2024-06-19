@@ -169,6 +169,8 @@ class ActiniteQuery
             $nodes->orderBy('r_order');
         }
 
+        //log_query($nodes);
+
         return $nodes;
     }
 
