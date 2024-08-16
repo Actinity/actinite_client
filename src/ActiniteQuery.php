@@ -1,6 +1,7 @@
 <?php
 
 namespace Actinity\ActiniteClient;
+use Actinity\ActiniteClient\Services\BorkService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -185,11 +186,26 @@ class ActiniteQuery
 
         $hydrated = collect();
 
+        $definedFields = [];
+
         foreach($nodes as $node) {
             $relevant = $content->get($node->id)?->keyBy('field') ?: collect();
 
+            if(config('actinite.bork')) {
+                if(!array_key_exists($node->_definition, $definedFields)) {
+                    $definedFields[$node->_definition] = (new ActiniteDefinitions)->get($node->_definition)->fields();
+                }
+            }
+
             foreach($relevant as $field => $row) {
-                $node->{$field} = $row->content;
+                $fieldContent = $row->content;
+                if(config('actinite.bork')) {
+                    $fieldDefinition = $definedFields[$node->_definition][$field] ?? null;
+                    if($fieldDefinition) {
+                        $fieldContent = BorkService::bork($fieldDefinition, $fieldContent);
+                    }
+                }
+                $node->{$field} = $fieldContent;
             }
 
             $hydrated->push($node);
