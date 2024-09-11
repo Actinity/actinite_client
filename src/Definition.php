@@ -16,4 +16,9 @@ class Definition
     {
         return collect($this->data['fields']);
     }
+
+    public function __get($key)
+    {
+        return $this->data[$key] ?? null;
+    }
 }
