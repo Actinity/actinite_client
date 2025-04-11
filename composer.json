@@ -4,7 +4,7 @@
     "php": "^8.2"
   },
   "require-dev": {
-    "orchestra/testbench": "^8.5",
+    "orchestra/testbench": "^9.0",
     "phpunit/phpunit": "^10.1"
   },
   "autoload": {
