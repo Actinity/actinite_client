@@ -4,8 +4,8 @@
     "php": "^8.2"
   },
   "require-dev": {
-    "orchestra/testbench": "^9.0",
-    "phpunit/phpunit": "^10.1",
+    "orchestra/testbench": "^11.0",
+    "phpunit/phpunit": "^11.1",
     "laravel/pint": "^1.29"
   },
   "autoload": {
