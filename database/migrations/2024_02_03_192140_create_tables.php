@@ -28,7 +28,7 @@ return new class extends Migration
             $table->unique([
                 'node_id',
                 'field',
-                'locale'
+                'locale',
             ]);
 
             $table->foreign('node_id')
@@ -38,12 +38,12 @@ return new class extends Migration
                 ->onDelete('cascade');
         });
 
-        Schema::create('ac_published_locales', function(Blueprint $table) {
+        Schema::create('ac_published_locales', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('node_id');
             $table->string('locale');
 
-            $table->unique(['node_id','locale']);
+            $table->unique(['node_id', 'locale']);
 
             $table->foreign('node_id')
                 ->references('id')

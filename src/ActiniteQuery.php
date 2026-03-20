@@ -1,6 +1,7 @@
 <?php
 
 namespace Actinity\ActiniteClient;
+
 use Actinity\ActiniteClient\Services\BorkService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -8,11 +9,15 @@ use Illuminate\Support\Facades\DB;
 class ActiniteQuery
 {
     private $nodes;
+
     private $loaded = false;
+
     private $locale = 'en_US';
+
     private $params = [];
 
     private $where = [];
+
     private $whereIn = [];
 
     public function __construct(string $locale)
@@ -28,10 +33,11 @@ class ActiniteQuery
     public function collect(): Collection
     {
         $this->loadIfNotLoaded();
+
         return collect($this->nodes);
     }
 
-    public function contentWhereIn(string $field,array $values): ActiniteQuery
+    public function contentWhereIn(string $field, array $values): ActiniteQuery
     {
         $this->whereIn[] = [
             'field' => $field,
@@ -41,7 +47,7 @@ class ActiniteQuery
         return $this;
     }
 
-    public function contentWhere($field,$operator,$value = null): ActiniteQuery
+    public function contentWhere($field, $operator, $value = null): ActiniteQuery
     {
         $this->where[] = [
             'field' => $field,
@@ -55,6 +61,7 @@ class ActiniteQuery
     public function first()
     {
         $this->loadIfNotLoaded();
+
         return $this->nodes[0] ?? null;
     }
 
@@ -62,72 +69,71 @@ class ActiniteQuery
     {
         $nodes = Node::query();
 
-        $excludeFlags = config('actinite.exclude_flags',[]);
-        if(count($excludeFlags)) {
-            $nodes->leftJoin('ac_published_flags',function($join) use ($excludeFlags) {
-                $join->on('ac_published_flags.node_id','=','ac_published_nodes.id')
-                    ->whereIn('ac_published_flags.flag',$excludeFlags);
+        $excludeFlags = config('actinite.exclude_flags', []);
+        if (count($excludeFlags)) {
+            $nodes->leftJoin('ac_published_flags', function ($join) use ($excludeFlags) {
+                $join->on('ac_published_flags.node_id', '=', 'ac_published_nodes.id')
+                    ->whereIn('ac_published_flags.flag', $excludeFlags);
             })->whereNull('ac_published_flags.node_id');
         }
 
-        $nodes->join('ac_published_locales','ac_published_locales.node_id','=','ac_published_nodes.id')
-            ->where('ac_published_locales.locale',$this->locale)
+        $nodes->join('ac_published_locales', 'ac_published_locales.node_id', '=', 'ac_published_nodes.id')
+            ->where('ac_published_locales.locale', $this->locale)
             ->select('ac_published_nodes.*');
 
-
-        if($this->params['relatedTo'] ?? false) {
-            list($target,$relationName) = explode("|",$this->params['relatedTo']);
-            $nodes->join('ac_published_relations','r_to','=','ac_published_nodes.id')
-                ->where('r_from','=',$target)
-                ->where('r_name',$relationName);
+        if ($this->params['relatedTo'] ?? false) {
+            [$target, $relationName] = explode('|', $this->params['relatedTo']);
+            $nodes->join('ac_published_relations', 'r_to', '=', 'ac_published_nodes.id')
+                ->where('r_from', '=', $target)
+                ->where('r_name', $relationName);
         }
 
-        if($this->params['relatedFrom'] ?? false) {
-            list($target,$relationName) = explode("|",$this->params['relatedFrom']);
-            foreach (explode(",",$target) as $index => $tag) {
-                $ri = 'r' . $index;
+        if ($this->params['relatedFrom'] ?? false) {
+            [$target, $relationName] = explode('|', $this->params['relatedFrom']);
+            foreach (explode(',', $target) as $index => $tag) {
+                $ri = 'r'.$index;
                 $nodes->join(DB::raw("ac_published_relations as {$ri}"), "{$ri}.r_from", '=', 'ac_published_nodes.id')
-                    ->where($ri . '.r_to', '=', $tag)
-                    ->where($ri . '.r_name', $relationName);
+                    ->where($ri.'.r_to', '=', $tag)
+                    ->where($ri.'.r_name', $relationName);
             }
         }
 
-        if($this->params['id'] ?? false) {
-            $nodes->where('ac_published_nodes.id',$this->params['id']);
+        if ($this->params['id'] ?? false) {
+            $nodes->where('ac_published_nodes.id', $this->params['id']);
         }
 
-        if($this->params['ref'] ?? false) {
-            $nodes->where('ac_published_nodes._ref',$this->params['ref']);
+        if ($this->params['ref'] ?? false) {
+            $nodes->where('ac_published_nodes._ref', $this->params['ref']);
         }
 
-        if($this->params['in'] ?? false) {
-            $nodes->whereIn('ac_published_nodes.id',explode(',',$this->params['in']));
+        if ($this->params['in'] ?? false) {
+            $nodes->whereIn('ac_published_nodes.id', explode(',', $this->params['in']));
         }
 
-        if($this->params['parent'] ?? false) {
-            $nodes->where('parent_id',$this->params['parent']);
+        if ($this->params['parent'] ?? false) {
+            $nodes->where('parent_id', $this->params['parent']);
         }
 
-        if($this->params['definition'] ?? false) {
-            $nodes->whereIn('_definition',(new ActiniteDefinitions)->mergeDescendants(explode("|", $this->params['definition'])));
+        if ($this->params['definition'] ?? false) {
+            $nodes->whereIn('_definition', (new ActiniteDefinitions)->mergeDescendants(explode('|', $this->params['definition'])));
         }
 
-        if($this->params['routable'] ?? false) {
-            $nodes->where('is_routable',1);
+        if ($this->params['routable'] ?? false) {
+            $nodes->where('is_routable', 1);
         }
 
-        if($this->params['search'] ?? false) {
+        if ($this->params['search'] ?? false) {
             // TODO: THIS IS SOOOOO WRONG
-            $nodes->where('name','like','%'.urldecode($this->params['search']).'%');
+            $nodes->where('name', 'like', '%'.urldecode($this->params['search']).'%');
         }
 
         $whereIterator = 1;
-        foreach($this->where as $clause) {
+        foreach ($this->where as $clause) {
             $alias = 'acc_'.$whereIterator;
 
-            $nodes->join(DB::raw("ac_published_content as {$alias}"),function($join) use ($alias,$clause) {
-                $join->on($alias.'.node_id','=','ac_published_nodes.id')
-                    ->where(function($sub) use ($alias) {
+            $nodes->join(DB::raw("ac_published_content as {$alias}"), function ($join) use ($alias, $clause) {
+                $join->on($alias.'.node_id', '=', 'ac_published_nodes.id')
+                    ->where(function ($sub) use ($alias) {
                         $sub->where($alias.'.locale', DB::raw('ac_published_locales.locale'))
                             ->orWhereNull($alias.'.locale');
                     })
@@ -138,12 +144,12 @@ class ActiniteQuery
             $whereIterator++;
         }
 
-        foreach($this->whereIn as $clause) {
+        foreach ($this->whereIn as $clause) {
             $alias = 'acc_'.$whereIterator;
 
-            $nodes->join(DB::raw("ac_published_content as {$alias}"),function($join) use ($alias,$clause) {
-                $join->on($alias.'.node_id','=','ac_published_nodes.id')
-                    ->where(function($sub) use ($alias) {
+            $nodes->join(DB::raw("ac_published_content as {$alias}"), function ($join) use ($alias, $clause) {
+                $join->on($alias.'.node_id', '=', 'ac_published_nodes.id')
+                    ->where(function ($sub) use ($alias) {
                         $sub->where($alias.'.locale', DB::raw('ac_published_locales.locale'))
                             ->orWhereNull($alias.'.locale');
                     })
@@ -154,18 +160,17 @@ class ActiniteQuery
             $whereIterator++;
         }
 
-
-        if(
+        if (
             ($this->params['definition'] ?? false)
             && ($this->params['sortBy'] ?? false)
         ) {
-            $supportedFields = (new ActiniteDefinitions())->supportedFields($this->params['definition']);
+            $supportedFields = (new ActiniteDefinitions)->supportedFields($this->params['definition']);
 
-            if($supportedFields->contains($this->params['sortBy'])) {
+            if ($supportedFields->contains($this->params['sortBy'])) {
 
-                $nodes->leftJoin('ac_published_content',function($join) {
-                    $join->on('ac_published_content.node_id','=','ac_published_nodes.id')
-                        ->where(function($sub) {
+                $nodes->leftJoin('ac_published_content', function ($join) {
+                    $join->on('ac_published_content.node_id', '=', 'ac_published_nodes.id')
+                        ->where(function ($sub) {
                             $sub->where('ac_published_content.locale', DB::raw('ac_published_locales.locale'))
                                 ->orWhereNull('ac_published_content.locale');
                         })
@@ -176,11 +181,11 @@ class ActiniteQuery
 
             }
 
-        } else if($this->params['relatedTo'] ?? false) {
+        } elseif ($this->params['relatedTo'] ?? false) {
             $nodes->orderBy('r_order');
         }
 
-        //log_query($nodes);
+        // log_query($nodes);
 
         return $nodes;
     }
@@ -198,20 +203,20 @@ class ActiniteQuery
 
         $definedFields = [];
 
-        foreach($nodes as $node) {
+        foreach ($nodes as $node) {
             $relevant = $content->get($node->id)?->keyBy('field') ?: collect();
 
-            if(config('actinite.bork')) {
-                if(!array_key_exists($node->_definition, $definedFields)) {
+            if (config('actinite.bork')) {
+                if (! array_key_exists($node->_definition, $definedFields)) {
                     $definedFields[$node->_definition] = (new ActiniteDefinitions)->get($node->_definition)->fields();
                 }
             }
 
-            foreach($relevant as $field => $row) {
+            foreach ($relevant as $field => $row) {
                 $fieldContent = $row->content;
-                if(config('actinite.bork')) {
+                if (config('actinite.bork')) {
                     $fieldDefinition = $definedFields[$node->_definition][$field] ?? null;
-                    if($fieldDefinition) {
+                    if ($fieldDefinition) {
                         $fieldContent = BorkService::bork($fieldDefinition, $fieldContent);
                     }
                 }
@@ -230,10 +235,10 @@ class ActiniteQuery
 
         $content = $this->contentQuery(collect($nodes->items())->pluck('id'));
 
-        $nodes->through(function($node) use ($content) {
+        $nodes->through(function ($node) use ($content) {
             $relevant = $content->get($node->id)?->keyBy('field') ?: collect();
 
-            foreach($relevant as $field => $row) {
+            foreach ($relevant as $field => $row) {
                 $node->{$field} = $row->content;
             }
 
@@ -246,9 +251,9 @@ class ActiniteQuery
     private function contentQuery(Collection $ids)
     {
         return DB::table('ac_published_content')
-            ->whereIn('node_id',$ids)
-            ->where(function($sub) {
-                $sub->where('locale',$this->locale)
+            ->whereIn('node_id', $ids)
+            ->where(function ($sub) {
+                $sub->where('locale', $this->locale)
                     ->orWhereNull('locale');
             })
             ->get()
@@ -257,7 +262,7 @@ class ActiniteQuery
 
     private function loadIfNotLoaded()
     {
-        if(!$this->loaded) {
+        if (! $this->loaded) {
             $this->load();
         }
     }

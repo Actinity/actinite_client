@@ -16,7 +16,7 @@ return new class extends Migration
             $table->unsignedBigInteger('node_id');
             $table->string('flag');
 
-            $table->unique(['node_id','flag']);
+            $table->unique(['node_id', 'flag']);
 
             $table->foreign('node_id')
                 ->references('id')

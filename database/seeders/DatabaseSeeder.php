@@ -15,10 +15,10 @@ class DatabaseSeeder extends Seeder
     {
 
         $data = json_decode(
-            file_get_contents(__DIR__."/content.json")
+            file_get_contents(__DIR__.'/content.json')
         );
 
-        foreach($data as $row) {
+        foreach ($data as $row) {
             DB::table('ac_published_nodes')
                 ->insert([
                     'id' => $row->id,
@@ -28,21 +28,21 @@ class DatabaseSeeder extends Seeder
                     'parent_id' => $row->parent_id ?? null,
                 ]);
 
-            foreach($row->content ?? [] as $field => $entries) {
-                foreach($entries as $entry) {
+            foreach ($row->content ?? [] as $field => $entries) {
+                foreach ($entries as $entry) {
                     DB::table('ac_published_content')
                         ->insert([
                             'node_id' => $row->id,
                             'field' => $field,
                             'locale' => $entry->locale,
                             'content' => $entry->value,
-                    ]);
+                        ]);
                 }
             }
 
-            if(count($row->published ?? [])) {
+            if (count($row->published ?? [])) {
                 DB::table('ac_published_locales')
-                    ->insert(array_map(fn($locale) => ['locale' => $locale, 'node_id' => $row->id],$row->published));
+                    ->insert(array_map(fn ($locale) => ['locale' => $locale, 'node_id' => $row->id], $row->published));
             }
 
         }

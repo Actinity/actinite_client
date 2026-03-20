@@ -10,7 +10,7 @@ class ActiniteDefinitions
     {
         $definition = config('actinite.definitions.'.$definition);
 
-        if(!$definition) {
+        if (! $definition) {
             return null;
         }
 
@@ -22,13 +22,14 @@ class ActiniteDefinitions
     public function mergeDescendants(array $definitions): array
     {
         $all = [...$definitions];
-        foreach($definitions as $target) {
-            foreach(config('actinite.definitions') as $potentialDefinition => $potentialDefinitionConfig) {
-                if(in_array($target,($potentialDefinitionConfig['inherits'] ?? []))) {
+        foreach ($definitions as $target) {
+            foreach (config('actinite.definitions') as $potentialDefinition => $potentialDefinitionConfig) {
+                if (in_array($target, ($potentialDefinitionConfig['inherits'] ?? []))) {
                     $all[] = $potentialDefinition;
                 }
             }
         }
+
         return array_unique($all);
     }
 
@@ -36,7 +37,7 @@ class ActiniteDefinitions
     {
         $fields = $config ? ($config['fields'] ?? []) : [];
 
-        foreach($config['inherits'] ?? [] as $inheritedDefinition) {
+        foreach ($config['inherits'] ?? [] as $inheritedDefinition) {
             $fields = array_merge(
                 $fields,
                 $this->resolveFields(config('actinite.definitions.'.$inheritedDefinition))
@@ -49,10 +50,10 @@ class ActiniteDefinitions
     public function supportedFields(string $definition): Collection
     {
         $fields = [];
-        foreach(explode("|",$definition) as $oneDef) {
+        foreach (explode('|', $definition) as $oneDef) {
             $def = $this->get($oneDef);
-            if($def) {
-                $fields = [...$fields,...$def->fields()->keys()];
+            if ($def) {
+                $fields = [...$fields, ...$def->fields()->keys()];
             }
         }
 

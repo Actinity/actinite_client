@@ -12,11 +12,11 @@ class BasicTest extends TestCase
 
     private $actinite;
 
-    public function setUp(): void
+    protected function setUp(): void
     {
         parent::setUp();
         $this->seed();
-        $this->actinite = new ActiniteClient();
+        $this->actinite = new ActiniteClient;
     }
 
     public function test_it_works()
@@ -32,7 +32,7 @@ class BasicTest extends TestCase
 
     public function test_navigation_can_be_fetched()
     {
-        $this->assertCount(3,$this->actinite->query('parent=1')->collect());
+        $this->assertCount(3, $this->actinite->query('parent=1')->collect());
     }
 
     public function test_a_node_can_be_translated()
@@ -56,9 +56,7 @@ class BasicTest extends TestCase
     public function test_a_node_can_be_missing_in_a_locale()
     {
         $this->actinite->setLocale('fr_BE');
-        $this->assertCount(2,$this->actinite->query('parent=1')->collect());
+        $this->assertCount(2, $this->actinite->query('parent=1')->collect());
         $this->assertNull($this->actinite->get(3));
     }
-
-
 }

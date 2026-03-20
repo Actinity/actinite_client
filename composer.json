@@ -5,7 +5,8 @@
   },
   "require-dev": {
     "orchestra/testbench": "^9.0",
-    "phpunit/phpunit": "^10.1"
+    "phpunit/phpunit": "^10.1",
+    "laravel/pint": "^1.29"
   },
   "autoload": {
     "psr-4": {
