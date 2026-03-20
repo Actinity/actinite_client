@@ -2,6 +2,7 @@
 
 namespace Actinity\ActiniteClient;
 
+use Actinity\ActiniteClient\Commands\Fetch;
 use Illuminate\Support\ServiceProvider;
 
 class ActiniteClientServiceProvider extends ServiceProvider
@@ -13,5 +14,11 @@ class ActiniteClientServiceProvider extends ServiceProvider
         app()->singleton(ActiniteClient::class, function () {
             return new ActiniteClient;
         });
+
+        if($this->app->runningInConsole()) {
+            $this->commands([
+                Fetch::class
+            ]);
+        }
     }
 }
