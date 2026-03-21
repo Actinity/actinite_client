@@ -2,24 +2,28 @@
 
 namespace Actinity\ActiniteClient;
 
-class Node
+use ArrayAccess;
+use JsonSerializable;
+
+class Node implements JsonSerializable, ArrayAccess
 {
     public function __construct(public array $data, private ActiniteClient $client) {}
 
     public function __get(string $name)
     {
-        if (isset($this->data[$name])) {
+        if(isset($this->data[$name])){
             return $this->data[$name];
         }
-        if (isset($this->data['_relations'][$name])) {
-            return collect(array_map(fn ($id) => $this->client->get($id), $this->data['_relations'][$name]));
-        }
-
-        if (str_starts_with($name, '__')) {
-            return collect($this->client->reverseRelation(substr($name, 2), $this->id));
+        if(isset($this->data['_relations'][$name])){
+            return collect(array_map(fn($id) => $this->client->byId($id), $this->data['_relations'][$name]));
         }
 
         return null;
+    }
+
+    public function up(string $name)
+    {
+        return $this->client->reverseRelation($name,$this->id);
     }
 
     public function jsonSerialize(): array
