@@ -5,6 +5,7 @@ namespace Actinity\ActiniteClient;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 
 class ActiniteClient
 {
@@ -29,25 +30,17 @@ class ActiniteClient
         return new self($locale);
     }
 
-    public function query(string $query): ActiniteQuery
+    public function byId(string $identifier): ?Node
     {
-        parse_str($query, $params);
-
-        $query = new ActiniteQuery($this->locale);
-        $query->setParams($params);
-
-        return $query;
-    }
-
-    public function byId(string|int $identifier): ?Node
-    {
-        $intId = is_int($identifier) ? $identifier : self::strtoid($identifier);
-
-        $target = $this->nodes->get($intId);
+        $target = $this->nodes->get($identifier);
 
         if(!$target) {
-            $this->load($intId);
-            $target = $this->nodes->get($intId);
+            if(config('actinite.mode') === 'api') {
+                $this->loadFromApi('parent',$identifier);
+            } else {
+                $this->load($identifier);
+            }
+            $target = $this->nodes->get($identifier);
         }
 
         return new Node($target,$this);
@@ -58,21 +51,28 @@ class ActiniteClient
         $target = $this->nodes->where('_ref',$identifier)->first();
 
         if(!$target) {
-            $node = DB::table('ac_published_nodes')->where('_ref',$identifier)->first();
-            if(!$node) {
-                return null;
+
+            if(config('actinite.mode') === 'api') {
+                $this->loadFromApi('parentref',$identifier);
+            } else {
+                $node = DB::table('ac_published_nodes')->where('_ref',$identifier)->first();
+                if(!$node) {
+                    return null;
+                }
+                $this->load($node->id);
             }
-            $this->load($node->id);
+
             $target = $this->nodes->where('_ref',$identifier)->first();
         }
 
         return new Node($target,$this);
     }
 
-    private function load(int $nodeId)
+    private function load(string|int $nodeId)
     {
+        $intId = is_int($nodeId) ? $nodeId : static::strtoid($nodeId);
         $relations = DB::table('ac_published_relations')
-            ->where('r_from',$nodeId)
+            ->where('r_from',$intId)
             ->get();
 
         $relations = $relations->merge(DB::table('ac_published_relations')
@@ -80,7 +80,7 @@ class ActiniteClient
         );
 
         $nodes = DB::table('ac_published_nodes')
-            ->whereIn('id',$relations->pluck('r_to')->merge([$nodeId])->unique())
+            ->whereIn('id',$relations->pluck('r_to')->merge([$intId])->unique())
             ->get();
 
         $content = DB::table('ac_published_content')
@@ -105,7 +105,7 @@ class ActiniteClient
                     ], []),
             ];
 
-            $this->nodes->put($node->id,$data);
+            $this->nodes->put($id,$data);
         }
     }
 
@@ -122,5 +122,20 @@ class ActiniteClient
         }
 
         return $response;
+    }
+
+    private function loadFromApi(string $key, string $identifier): void
+    {
+        $query = "content?locale={$this->locale}&{$key}={$identifier}";
+        $hash = sha1($query);
+
+        $data = cache()->remember('cms:'.$hash,now()->addSeconds(10),function() use ($query) {
+            return Http::get(config('actinite.host').'/api/'.config('actinite.branch').'/'.$query)->json('nodes');
+        });
+
+        foreach($data as $node) {
+            $this->nodes->put($node['id'],$node);
+        }
+
     }
 }
