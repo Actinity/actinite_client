@@ -1,7 +1,8 @@
 {
   "name": "actinity/actinite-client",
   "require": {
-    "php": "^8.2"
+    "php": "^8.2",
+    "ext-gmp": "*"
   },
   "require-dev": {
     "orchestra/testbench": "^11.0",
