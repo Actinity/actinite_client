@@ -22,13 +22,19 @@ class Dump extends Command
 
             $file = fopen(resource_path("ac_content/{$table}.csv"),"w");
 
+            $keepIds = $table === 'nodes';
             $table = "ac_published_".$table;
 
-            fputcsv($file, Schema::getColumnListing($table));
+            $headers = Schema::getColumnListing($table);
+            if(!$keepIds) {
+                $headers = array_diff($headers,['id']);
+            }
 
-            DB::table($table)->chunkById(100,function($rows) use($file) {
+            fputcsv($file, $headers);
+
+            DB::table($table)->chunkById(100,function($rows) use($file, $headers) {
                 foreach($rows as $row) {
-                    fputcsv($file, (array) $row);
+                    fputcsv($file, array_intersect_key((array) $row, array_flip($headers)));
                 }
             });
             fclose($file);
