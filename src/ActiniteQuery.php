@@ -67,19 +67,14 @@ class ActiniteQuery
 
     private function query()
     {
-        $nodes = Node::query();
+        $nodes = DB::table('ac_published_nodes');
 
-        $excludeFlags = config('actinite.exclude_flags', []);
-        if (count($excludeFlags)) {
-            $nodes->leftJoin('ac_published_flags', function ($join) use ($excludeFlags) {
-                $join->on('ac_published_flags.node_id', '=', 'ac_published_nodes.id')
-                    ->whereIn('ac_published_flags.flag', $excludeFlags);
-            })->whereNull('ac_published_flags.node_id');
+        if($this->locale !== '*') {
+            $nodes->join('ac_published_locales', 'ac_published_locales.node_id', '=', 'ac_published_nodes.id')
+                ->where('ac_published_locales.locale', $this->locale)
+                ->select('ac_published_nodes.*');
         }
 
-        $nodes->join('ac_published_locales', 'ac_published_locales.node_id', '=', 'ac_published_nodes.id')
-            ->where('ac_published_locales.locale', $this->locale)
-            ->select('ac_published_nodes.*');
 
         if ($this->params['relatedTo'] ?? false) {
             [$target, $relationName] = explode('|', $this->params['relatedTo']);

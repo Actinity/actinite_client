@@ -138,4 +138,14 @@ class ActiniteClient
         }
 
     }
+
+    public function query(string $query): ActiniteQuery
+    {
+        parse_str($query,$params);
+
+        $query = new ActiniteQuery($this->locale);
+        $query->setParams($params);
+
+        return $query;
+    }
 }
