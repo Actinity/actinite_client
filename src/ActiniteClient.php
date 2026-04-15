@@ -41,6 +41,15 @@ class ActiniteClient
                 $this->load($identifier);
             }
             $target = $this->nodes->get($identifier);
+
+            if(!$target) {
+                $target = new MissingNode();
+                $this->nodes->put($identifier,$target);
+            }
+        }
+
+        if($target instanceof MissingNode) {
+            return null;
         }
 
         return new Node($target,$this);
