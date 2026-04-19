@@ -13,6 +13,10 @@ class ActiniteClientServiceProvider extends ServiceProvider
     {
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
 
+        $this->publishes([
+            __DIR__.'/config.php' => config_path('actinite.php'),
+        ]);
+
         if($this->app->runningInConsole()) {
             $this->commands([
                 Fetch::class,
