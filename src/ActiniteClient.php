@@ -85,7 +85,7 @@ class ActiniteClient
         $query = "db:content?locale={$this->locale}&id={$nodeId}";
         $hash = sha1($query);
 
-        $nodes = cache()->rememberForever('cms:'.$hash,function() use ($intId,$hash) {
+        $nodes = cache()->remember('cms:'.$hash,$this->cacheExpiry(),function() use ($intId,$hash) {
 
             $relations = DB::table('ac_published_relations')
                 ->where('r_from',$intId)
@@ -155,7 +155,7 @@ class ActiniteClient
         $query = "content?locale={$this->locale}&{$key}={$identifier}";
         $hash = sha1($query);
 
-        $data = cache()->rememberForever('cms:'.$hash,function() use ($query,$hash) {
+        $data = cache()->remember('cms:'.$hash,$this->cacheExpiry(),function() use ($query,$hash) {
             $response = Http::get(config('actinite.host').'/api/'.config('actinite.branch').'/'.$query)->json('nodes');
 
             Redis::lpush('cms:cachekeys','cms:'.$hash);
@@ -176,5 +176,13 @@ class ActiniteClient
         $query->setParams($params);
 
         return $query;
+    }
+
+    private function cacheExpiry() {
+        return match(app()->environment()) {
+            'local' => now()->addSeconds(10),
+            'stage' => now()->addMinutes(15),
+            default => now()->addDay(),
+        };
     }
 }
