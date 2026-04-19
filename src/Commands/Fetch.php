@@ -3,6 +3,7 @@
 namespace Actinity\ActiniteClient\Commands;
 
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -65,6 +66,8 @@ class Fetch extends Command
 
             fclose($file);
         }
+
+        Artisan::call('act:clear-cache');
 
         $this->info('Loaded');
     }

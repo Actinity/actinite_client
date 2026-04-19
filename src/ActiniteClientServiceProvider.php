@@ -2,6 +2,7 @@
 
 namespace Actinity\ActiniteClient;
 
+use Actinity\ActiniteClient\Commands\ClearCache;
 use Actinity\ActiniteClient\Commands\Dump;
 use Actinity\ActiniteClient\Commands\Fetch;
 use Actinity\ActiniteClient\Commands\Load;
@@ -22,6 +23,7 @@ class ActiniteClientServiceProvider extends ServiceProvider
                 Fetch::class,
                 Load::class,
                 Dump::class,
+                ClearCache::class,
             ]);
         }
     }

@@ -6,6 +6,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Redis;
 
 class ActiniteClient
 {
@@ -80,41 +81,57 @@ class ActiniteClient
     private function load(string|int $nodeId)
     {
         $intId = is_int($nodeId) ? $nodeId : static::strtoid($nodeId);
-        $relations = DB::table('ac_published_relations')
-            ->where('r_from',$intId)
-            ->get();
 
-        $relations = $relations->merge(DB::table('ac_published_relations')
-            ->whereIn('r_from',$relations->pluck('r_to'))->get()
-        );
+        $query = "db:content?locale={$this->locale}&id={$nodeId}";
+        $hash = sha1($query);
 
-        $nodes = DB::table('ac_published_nodes')
-            ->whereIn('id',$relations->pluck('r_to')->merge([$intId])->unique())
-            ->get();
+        $nodes = cache()->rememberForever('cms:'.$hash,function() use ($intId,$hash) {
 
-        $content = DB::table('ac_published_content')
-            ->where('locale',$this->locale)
-            ->whereIn('node_id',$nodes->pluck('id'))
-            ->get();
+            $relations = DB::table('ac_published_relations')
+                ->where('r_from',$intId)
+                ->get();
+
+            $relations = $relations->merge(DB::table('ac_published_relations')
+                ->whereIn('r_from',$relations->pluck('r_to'))->get()
+            );
+
+            $nodes = DB::table('ac_published_nodes')
+                ->whereIn('id',$relations->pluck('r_to')->merge([$intId])->unique())
+                ->get();
+
+            $content = DB::table('ac_published_content')
+                ->where('locale',$this->locale)
+                ->whereIn('node_id',$nodes->pluck('id'))
+                ->get();
+
+            $response = [];
+
+            foreach($nodes as $node) {
+
+                $id = self::idtostr($node->id);
+
+                $data = [
+                    'id' => $id,
+                    '_definition' => $node->_definition,
+                    '_ref' => $node->_ref,
+                    ...$content->where('node_id', $node->id)->reduce(fn ($carry, $item) => [...$carry, $item->field => $item->content], []),
+                    '_relations' => $relations->where('r_from', $node->id)
+                        ->sortBy('r_order')
+                        ->reduce(fn ($carry, $item) => [
+                            ...$carry,
+                            $item->r_name => [...($carry[$item->r_name] ?? []), self::idtostr($item->r_to)],
+                        ], []),
+                ];
+
+                $response[] = $data;
+            }
+
+            Redis::lpush('cms:cachekeys','cms:'.$hash);
+            return $response;
+        });
 
         foreach($nodes as $node) {
-
-            $id = self::idtostr($node->id);
-
-            $data = [
-                'id' => $id,
-                '_definition' => $node->_definition,
-                '_ref' => $node->_ref,
-                ...$content->where('node_id', $node->id)->reduce(fn ($carry, $item) => [...$carry, $item->field => $item->content], []),
-                '_relations' => $relations->where('r_from', $node->id)
-                    ->sortBy('r_order')
-                    ->reduce(fn ($carry, $item) => [
-                        ...$carry,
-                        $item->r_name => [...($carry[$item->r_name] ?? []), self::idtostr($item->r_to)],
-                    ], []),
-            ];
-
-            $this->nodes->put($id,$data);
+            $this->nodes->put($node['id'],$node);
         }
     }
 
@@ -138,8 +155,11 @@ class ActiniteClient
         $query = "content?locale={$this->locale}&{$key}={$identifier}";
         $hash = sha1($query);
 
-        $data = cache()->remember('cms:'.$hash,now()->addSeconds(10),function() use ($query) {
-            return Http::get(config('actinite.host').'/api/'.config('actinite.branch').'/'.$query)->json('nodes');
+        $data = cache()->rememberForever('cms:'.$hash,function() use ($query,$hash) {
+            $response = Http::get(config('actinite.host').'/api/'.config('actinite.branch').'/'.$query)->json('nodes');
+
+            Redis::lpush('cms:cachekeys','cms:'.$hash);
+            return $response;
         });
 
         foreach($data as $node) {
