@@ -16,7 +16,8 @@ class Node implements JsonSerializable, ArrayAccess
         }
         if(isset($this->data['_relations'][$name])){
             return collect(array_map(fn($id) => $this->client->byId($id), $this->data['_relations'][$name]))
-                ->filter(fn($item) => !!$item);
+                ->filter(fn($item) => !!$item)
+                ->values();
         }
 
         return null;
