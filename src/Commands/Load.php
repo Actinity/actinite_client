@@ -3,11 +3,12 @@
 namespace Actinity\ActiniteClient\Commands;
 
 use Illuminate\Console\Command;
+use Illuminate\Contracts\Console\Isolatable;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-class Load extends Command
+class Load extends Command implements Isolatable
 {
     protected $signature = 'act:load {--force}';
     protected $description = 'Load AC content from resources directory';
