@@ -82,7 +82,7 @@ class ActiniteClient
     {
         $intId = is_int($nodeId) ? $nodeId : static::strtoid($nodeId);
 
-        $query = "db:content?locale={$this->locale}&id={$nodeId}";
+        $query = "db2:content?locale={$this->locale}&id={$nodeId}";
         $hash = sha1($query);
 
         $nodes = cache()->remember('cms:'.$hash,$this->cacheExpiry(),function() use ($intId,$hash) {
