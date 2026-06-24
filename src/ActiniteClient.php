@@ -181,8 +181,8 @@ class ActiniteClient
     private function cacheExpiry() {
         return match(app()->environment()) {
             'local' => now()->addSeconds(10),
-            'stage' => now()->addMinutes(15),
-            default => now()->addMinutes(1),
+            'stage' => now()->addMinutes(5),
+            default => now()->addMinutes(30),
         };
     }
 }
