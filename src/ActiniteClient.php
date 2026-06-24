@@ -182,7 +182,7 @@ class ActiniteClient
         return match(app()->environment()) {
             'local' => now()->addSeconds(10),
             'stage' => now()->addMinutes(15),
-            default => now()->addDay(),
+            default => now()->addMinutes(1),
         };
     }
 }

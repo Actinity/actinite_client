@@ -13,5 +13,7 @@ class ClearCache extends \Illuminate\Console\Command
         while($key = Redis::lpop('cms:cachekeys')) {
             cache()->forget($key);
         }
+
+        cache()->forget('cms:cachekeys');
     }
 }
