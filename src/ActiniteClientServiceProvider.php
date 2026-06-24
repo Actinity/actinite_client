@@ -25,6 +25,10 @@ class ActiniteClientServiceProvider extends ServiceProvider
                 Dump::class,
                 ClearCache::class,
             ]);
+        } else {
+            $this->commands([
+                ClearCache::class,
+            ]);
         }
     }
 }
