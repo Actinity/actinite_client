@@ -1,46 +1,229 @@
 [
     {
-        "id": 1,
-        "parent_id": null,
-        "name": "Root",
-        "published": ["en_GB","en_AU","fr_BE","fr_FR","en_US"]
+        "id": 10,
+        "definition": "conference",
+        "name": "Previous conference",
+        "ref": "conference.2025",
+        "published": [
+            "en_GB",
+            "fr_FR"
+        ],
+        "content": {
+            "title": [
+                {
+                    "locale": "en_GB",
+                    "value": "Conference 2025"
+                },
+                {
+                    "locale": "fr_FR",
+                    "value": "Conférence 2025"
+                }
+            ]
+        },
+        "relations": []
     },
     {
-        "id": 2,
-        "name": "Home",
-        "parent_id": 1,
-        "is_routable": 1,
-        "published": ["en_GB", "fr_BE"],
+        "id": 62,
+        "definition": "conference",
+        "name": "Conference 2026",
+        "ref": "conference.2026",
+        "published": [
+            "en_GB",
+            "fr_FR"
+        ],
         "content": {
-            "label": [
-                { "locale": "en_GB", "value": "Home" }
+            "title": [
+                {
+                    "locale": "en_GB",
+                    "value": "Conference 2026"
+                },
+                {
+                    "locale": "fr_FR",
+                    "value": "Conférence 2026"
+                }
+            ],
+            "description": [
+                {
+                    "locale": "en_GB",
+                    "value": "Ideas, people and \"possibilities\".\nMeet us in London \\ online."
+                },
+                {
+                    "locale": "fr_FR",
+                    "value": "Idées, rencontres et « possibilités ».\nRetrouvez-nous à Paris."
+                }
+            ],
+            "registration_count": [
+                {
+                    "locale": "en_GB",
+                    "value": "0"
+                },
+                {
+                    "locale": "fr_FR",
+                    "value": "0"
+                }
             ]
-        }
+        },
+        "relations": [
+            {
+                "name": "speakers",
+                "to": 64,
+                "order": 20
+            },
+            {
+                "name": "speakers",
+                "to": 63,
+                "order": 10
+            },
+            {
+                "name": "speakers",
+                "to": 66,
+                "order": 30
+            },
+            {
+                "name": "speakers",
+                "to": 67,
+                "order": 40
+            }
+        ]
     },
     {
-        "id": 3,
-        "name": "About us",
-        "parent_id": 1,
-        "is_routable": 1,
-        "published": ["en_GB","en_AU","fr_FR","en_US"],
+        "id": 63,
+        "definition": "speaker",
+        "name": "Ada Lovelace",
+        "ref": "speaker.ada",
+        "published": [
+            "en_GB",
+            "fr_FR"
+        ],
         "content": {
-            "label": [
-                { "locale": "en_AU", "value": "Aboutwozza" },
-                { "locale": "fr_FR", "value": "À propos" },
-                { "locale": "en_US", "value": "About us" }
+            "name": [
+                {
+                    "locale": "en_GB",
+                    "value": "Ada Lovelace"
+                },
+                {
+                    "locale": "fr_FR",
+                    "value": "Ada Lovelace"
+                }
+            ],
+            "biography": [
+                {
+                    "locale": "en_GB",
+                    "value": "Mathematician and writer."
+                }
             ]
-        }
+        },
+        "relations": [
+            {
+                "name": "organisation",
+                "to": 65,
+                "order": 0
+            }
+        ]
     },
     {
-        "id": 4,
-        "name": "Services",
-        "parent_id": 1,
-        "is_routable": 1,
-        "published": ["en_GB","en_AU","fr_BE","fr_FR","en_US"],
+        "id": 64,
+        "definition": "speaker",
+        "name": "Grace Hopper",
+        "ref": "speaker.grace",
+        "published": [
+            "en_GB",
+            "fr_FR"
+        ],
         "content": {
-            "label": [
-                { "locale": "en_GB", "value": "Services" }
+            "name": [
+                {
+                    "locale": "en_GB",
+                    "value": "Grace Hopper"
+                },
+                {
+                    "locale": "fr_FR",
+                    "value": "Grace Hopper"
+                }
             ]
-        }
+        },
+        "relations": [
+            {
+                "name": "organisation",
+                "to": 65,
+                "order": 0
+            }
+        ]
+    },
+    {
+        "id": 65,
+        "definition": "organisation",
+        "name": "Computing society",
+        "ref": null,
+        "published": [
+            "en_GB",
+            "fr_FR"
+        ],
+        "content": {
+            "name": [
+                {
+                    "locale": "en_GB",
+                    "value": "Computing Society"
+                },
+                {
+                    "locale": "fr_FR",
+                    "value": "Société informatique"
+                }
+            ]
+        },
+        "relations": [
+            {
+                "name": "members",
+                "to": 63,
+                "order": 10
+            },
+            {
+                "name": "members",
+                "to": 64,
+                "order": 20
+            }
+        ]
+    },
+    {
+        "id": 66,
+        "definition": "speaker",
+        "name": "English-only speaker",
+        "ref": "speaker.english",
+        "published": [
+            "en_GB"
+        ],
+        "content": {
+            "name": [
+                {
+                    "locale": "en_GB",
+                    "value": "English-only speaker"
+                },
+                {
+                    "locale": "fr_FR",
+                    "value": "Intervenant non publié"
+                }
+            ]
+        },
+        "relations": []
+    },
+    {
+        "id": 67,
+        "definition": "speaker",
+        "name": "Unpublished speaker",
+        "ref": "speaker.unpublished",
+        "published": [],
+        "content": {
+            "name": [
+                {
+                    "locale": "en_GB",
+                    "value": "Unpublished speaker"
+                },
+                {
+                    "locale": "fr_FR",
+                    "value": "Intervenant inédit"
+                }
+            ]
+        },
+        "relations": []
     }
 ]

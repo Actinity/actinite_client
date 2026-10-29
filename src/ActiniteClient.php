@@ -2,6 +2,7 @@
 
 namespace Actinity\ActiniteClient;
 
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -65,7 +66,7 @@ class ActiniteClient
             if(config('actinite.mode') === 'api') {
                 $this->loadFromApi('parentref',$identifier);
             } else {
-                $node = DB::table('ac_published_nodes')->where('_ref',$identifier)->first();
+                $node = $this->publishedNodes()->where('ac_published_nodes._ref',$identifier)->first();
                 if(!$node) {
                     return null;
                 }
@@ -82,7 +83,8 @@ class ActiniteClient
     {
         $intId = is_int($nodeId) ? $nodeId : static::strtoid($nodeId);
 
-        $query = "db2:content?locale={$this->locale}&id={$nodeId}";
+        // Both lookup paths must use decimal IDs: a base-62 ID can also look numeric.
+        $query = "db3:content?locale={$this->locale}&id={$intId}";
         $hash = sha1($query);
 
         $nodes = cache()->remember('cms:'.$hash,$this->cacheExpiry(),function() use ($intId,$hash) {
@@ -95,8 +97,8 @@ class ActiniteClient
                 ->whereIn('r_from',$relations->pluck('r_to'))->get()
             );
 
-            $nodes = DB::table('ac_published_nodes')
-                ->whereIn('id',$relations->pluck('r_to')->merge([$intId])->unique())
+            $nodes = $this->publishedNodes()
+                ->whereIn('ac_published_nodes.id',$relations->pluck('r_to')->merge([$intId])->unique())
                 ->get();
 
             $content = DB::table('ac_published_content')
@@ -135,6 +137,14 @@ class ActiniteClient
         }
     }
 
+
+    private function publishedNodes(): Builder
+    {
+        return DB::table('ac_published_nodes')
+            ->join('ac_published_locales', 'ac_published_locales.node_id', '=', 'ac_published_nodes.id')
+            ->where('ac_published_locales.locale', $this->locale)
+            ->select('ac_published_nodes.*');
+    }
 
     public function reverseRelation(string $r_slug, string $r_to): Collection
     {
