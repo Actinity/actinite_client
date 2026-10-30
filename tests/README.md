@@ -7,8 +7,9 @@ vendor/bin/phpunit
 ```
 
 Tests use Orchestra Testbench, SQLite in memory with foreign keys enabled, and
-Laravel's array cache. Redis list operations used for cache invalidation are
-backed by an in-memory test double; no Redis server or authoring endpoint is needed.
+Laravel's array cache. Database-mode tests reject all Redis calls. API-mode tests
+use an in-memory Redis list double for cache invalidation; no Redis server or
+authoring endpoint is needed.
 CSV command tests use a fresh temporary resources directory and remove it afterward.
 
 ## Fixtures
@@ -60,6 +61,8 @@ The conference description includes Unicode, quotes, commas, a backslash and new
   primary keys for content, locales and relations can be regenerated.
 - Load replaces existing data. Empty tables and datasets larger than the command
   chunk sizes are covered.
+- `act:clear-cache` skips Redis and cache invalidation outside API mode, including
+  when the mode is unset. Database-mode loads complete without Redis.
 
 Empty strings are invalid content and are not included in the fixtures. Empty CSV
 cells represent null values for nullable columns. The legacy `query()` path has

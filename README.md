@@ -211,5 +211,9 @@ available. Empty strings are not valid stored content; empty CSV cells represent
 null values for nullable columns. The authoring system applies fallback before
 content reaches this package.
 
+`act:clear-cache` invalidates API response caches only in API mode. In database
+mode (the default), it returns successfully without using Redis or clearing cache
+entries, so `act:load` does not require Redis.
+
 Run `vendor/bin/phpunit` from the package root. See [tests/README.md](tests/README.md)
 for fixture details and the test environment.

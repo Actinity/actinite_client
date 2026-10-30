@@ -10,6 +10,10 @@ class ClearCache extends \Illuminate\Console\Command
 
     public function handle()
     {
+        if (config('actinite.mode', 'database') !== 'api') {
+            return self::SUCCESS;
+        }
+
         while($key = Redis::lpop('cms:cachekeys')) {
             cache()->forget($key);
         }

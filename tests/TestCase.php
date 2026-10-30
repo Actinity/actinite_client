@@ -13,8 +13,6 @@ abstract class TestCase extends BaseTestCase
 {
     use DatabaseMigrations;
 
-    private array $cacheKeys = [];
-
     protected function defineEnvironment($app)
     {
         $app['config']->set('actinite.mode', 'database');
@@ -27,16 +25,8 @@ abstract class TestCase extends BaseTestCase
     {
         parent::setUp();
 
-        // Keep the real Laravel cache, with an in-memory Redis list for invalidation.
-        Redis::shouldReceive('lpush')
-            ->with('cms:cachekeys', Mockery::type('string'))
-            ->andReturnUsing(function ($key, $value) {
-                array_unshift($this->cacheKeys, $value);
-
-                return count($this->cacheKeys);
-            });
-        Redis::shouldReceive('lpop')->with('cms:cachekeys')
-            ->andReturnUsing(fn () => array_shift($this->cacheKeys));
+        // Database-mode tests must fail on any unexpected Redis call.
+        Redis::swap(Mockery::mock());
 
         $this->seed(DatabaseSeeder::class);
     }

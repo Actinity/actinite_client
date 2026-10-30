@@ -4,17 +4,31 @@ namespace Tests\Feature;
 
 use Actinity\ActiniteClient\ActiniteClient;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Redis;
 use LogicException;
+use Mockery;
 use Tests\TestCase;
 
 class ApiLookupTest extends TestCase
 {
     private string $title = 'Conference 2026';
 
+    private array $cacheKeys = [];
+
     protected function setUp(): void
     {
         parent::setUp();
         config(['actinite.mode' => 'api', 'actinite.host' => 'https://cms.example.test', 'actinite.branch' => 'production']);
+        Redis::shouldReceive('lpush')
+            ->with('cms:cachekeys', Mockery::type('string'))
+            ->andReturnUsing(function ($key, $value) {
+                array_unshift($this->cacheKeys, $value);
+
+                return count($this->cacheKeys);
+            });
+        Redis::shouldReceive('lpop')->with('cms:cachekeys')
+            ->andReturnUsing(fn () => array_shift($this->cacheKeys));
+
         Http::preventStrayRequests();
         Http::fake(['https://cms.example.test/*' => fn () => Http::response(['nodes' => [
             ['id' => '10', '_definition' => 'conference', '_ref' => 'conference.2026', 'title' => $this->title, '_relations' => ['speakers' => ['11']]],
