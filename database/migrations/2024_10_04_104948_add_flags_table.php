@@ -11,20 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('ac_published_flags', function (Blueprint $table) {
-            $table->id();
-            $table->unsignedBigInteger('node_id');
-            $table->string('flag');
-
-            $table->unique(['node_id', 'flag']);
-
-            $table->foreign('node_id')
-                ->references('id')
-                ->on('ac_published_nodes')
-                ->onUpdate('cascade')
-                ->onDelete('cascade');
-
-        });
+        // Deprecated
     }
 
     /**

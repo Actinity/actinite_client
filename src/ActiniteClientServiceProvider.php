@@ -2,7 +2,10 @@
 
 namespace Actinity\ActiniteClient;
 
+use Actinity\ActiniteClient\Commands\ClearCache;
+use Actinity\ActiniteClient\Commands\Dump;
 use Actinity\ActiniteClient\Commands\Fetch;
+use Actinity\ActiniteClient\Commands\Load;
 use Illuminate\Support\ServiceProvider;
 
 class ActiniteClientServiceProvider extends ServiceProvider
@@ -11,13 +14,20 @@ class ActiniteClientServiceProvider extends ServiceProvider
     {
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
 
-        app()->singleton(ActiniteClient::class, function () {
-            return new ActiniteClient;
-        });
+        $this->publishes([
+            __DIR__.'/config.php' => config_path('actinite.php'),
+        ]);
 
         if($this->app->runningInConsole()) {
             $this->commands([
-                Fetch::class
+                Fetch::class,
+                Load::class,
+                Dump::class,
+                ClearCache::class,
+            ]);
+        } else {
+            $this->commands([
+                ClearCache::class,
             ]);
         }
     }

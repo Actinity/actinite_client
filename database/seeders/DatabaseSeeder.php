@@ -2,7 +2,6 @@
 
 namespace Database\seeders;
 
-// use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
@@ -13,19 +12,15 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-
-        $data = json_decode(
-            file_get_contents(__DIR__.'/content.json')
-        );
+        $data = json_decode(file_get_contents(__DIR__.'/content.json'), false, 512, JSON_THROW_ON_ERROR);
 
         foreach ($data as $row) {
             DB::table('ac_published_nodes')
                 ->insert([
                     'id' => $row->id,
-                    '_definition' => $row->definition ?? 'string',
-                    'name' => $row->name ?? null,
-                    'is_routable' => $row->is_routable ?? false,
-                    'parent_id' => $row->parent_id ?? null,
+                    '_definition' => $row->definition,
+                    '_name' => $row->name,
+                    '_ref' => $row->ref ?? null,
                 ]);
 
             foreach ($row->content ?? [] as $field => $entries) {
@@ -44,7 +39,18 @@ class DatabaseSeeder extends Seeder
                 DB::table('ac_published_locales')
                     ->insert(array_map(fn ($locale) => ['locale' => $locale, 'node_id' => $row->id], $row->published));
             }
+        }
 
+        // Insert graph edges after all their source and target nodes exist.
+        foreach ($data as $row) {
+            foreach ($row->relations ?? [] as $relation) {
+                DB::table('ac_published_relations')->insert([
+                    'r_from' => $row->id,
+                    'r_name' => $relation->name,
+                    'r_to' => $relation->to,
+                    'r_order' => $relation->order,
+                ]);
+            }
         }
     }
 }
