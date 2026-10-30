@@ -2,17 +2,31 @@
 
 namespace Actinity\ActiniteClient;
 
-use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Redis;
+use InvalidArgumentException;
+use LogicException;
 
 class ActiniteClient
 {
+    private array $apiNodes = [];
+
+    public function __construct(public readonly string $locale) {}
+
+    public static function init(string $locale): self
+    {
+        return new self($locale);
+    }
+
     public static function strtoid(string $id): int
     {
+        if (! preg_match('/\A[0-9A-Za-z]+\z/', $id)) {
+            throw new InvalidArgumentException('Node IDs must be base-62 strings.');
+        }
+
         return gmp_intval(gmp_init($id, 62));
     }
 
@@ -21,175 +35,164 @@ class ActiniteClient
         return gmp_strval(gmp_init($id, 10), 62);
     }
 
-    private Collection $nodes;
-
-    public function __construct(private string $locale) {
-        $this->nodes = collect();
-    }
-
-    public static function init(string $locale): self
+    public function nodes(): NodeQuery
     {
-        return new self($locale);
-    }
-
-    public function byId(string $identifier): ?Node
-    {
-        $target = $this->nodes->get($identifier);
-
-        if(!$target) {
-            if(config('actinite.mode') === 'api') {
-                $this->loadFromApi('parent',$identifier);
-            } else {
-                $this->load($identifier);
-            }
-            $target = $this->nodes->get($identifier);
-
-            if(!$target) {
-                $target = new MissingNode();
-                $this->nodes->put($identifier,$target);
-            }
+        if (config('actinite.mode') === 'api') {
+            throw new LogicException('Fluent node queries require database mode.');
         }
 
-        if($target instanceof MissingNode) {
+        return new NodeQuery($this);
+    }
+
+    public function byId(string $id): ?Node
+    {
+        return config('actinite.mode') === 'api'
+            ? $this->apiNode('parent', $id)
+            : $this->nodes()->whereId($id)->first();
+    }
+
+    public function byRef(string $ref): ?Node
+    {
+        return config('actinite.mode') === 'api'
+            ? $this->apiNode('parentref', $ref)
+            : $this->nodes()->whereRef($ref)->first();
+    }
+
+    /**
+     * @internal
+     *
+     * @return Collection<int, Node>
+     */
+    public function hydrate(Collection $rows): Collection
+    {
+        if ($rows->isEmpty()) {
+            return collect();
+        }
+
+        $ids = $rows->pluck('id');
+        $content = DB::table('ac_published_content')
+            ->whereIn('node_id', $ids)->where('locale', $this->locale)
+            ->get()->groupBy('node_id');
+
+        // Preserve relationship names with no published targets, but never expose
+        // unpublished IDs. This snapshot is separate from loaded Node collections.
+        $relationships = DB::table('ac_published_relations as edge')
+            ->leftJoin('ac_published_locales as publication', function ($join) {
+                $join->on('publication.node_id', '=', 'edge.r_to')->where('publication.locale', $this->locale);
+            })
+            ->whereIn('edge.r_from', $ids)
+            ->orderBy('edge.r_name')->orderBy('edge.r_order')->orderBy('edge.r_to')
+            ->select('edge.r_from', 'edge.r_name', 'edge.r_to', 'publication.node_id as published_target')
+            ->get()->groupBy('r_from');
+
+        return $rows->map(function ($row) use ($content, $relationships) {
+            $relationIds = [];
+            foreach ($relationships->get($row->id, collect()) as $edge) {
+                $relationIds[$edge->r_name] ??= [];
+                if ($edge->published_target !== null) {
+                    $relationIds[$edge->r_name][] = self::idtostr($edge->r_to);
+                }
+            }
+
+            return new Node(
+                $this,
+                self::idtostr($row->id),
+                $row->_definition,
+                $row->_ref,
+                $content->get($row->id, collect())->pluck('content', 'field')->all(),
+                $relationIds,
+            );
+        })->values();
+    }
+
+    /** @internal */
+    public function preload(Collection $nodes, array $paths): void
+    {
+        $tree = [];
+        foreach ($paths as $path) {
+            $branch = &$tree;
+            foreach (Slug::path($path) as $name) {
+                $branch[$name] ??= [];
+                $branch = &$branch[$name];
+            }
+            unset($branch);
+        }
+
+        $this->preloadTree($nodes, $tree);
+    }
+
+    private function preloadTree(Collection $nodes, array $tree): void
+    {
+        if ($nodes->isEmpty() || $tree === []) {
+            return;
+        }
+
+        $ids = $nodes->map(fn (Node $node) => self::strtoid($node->id))->unique()->all();
+        foreach ($tree as $name => $children) {
+            $edges = DB::table('ac_published_relations as edge')
+                ->join('ac_published_locales as publication', 'publication.node_id', '=', 'edge.r_from')
+                ->where('publication.locale', $this->locale)
+                ->whereIn('edge.r_from', $ids)->where('edge.r_name', $name)
+                ->orderBy('edge.r_order')->orderBy('edge.r_to')
+                ->get(['edge.r_from', 'edge.r_to']);
+
+            $targets = $edges->isEmpty() ? collect() : $this->nodes()
+                ->whereIds($edges->pluck('r_to')->unique()->map(fn ($id) => self::idtostr($id))->all())
+                ->get()->keyBy('id');
+            $bySource = $edges->groupBy('r_from');
+
+            foreach ($nodes as $node) {
+                $related = $bySource->get(self::strtoid($node->id), collect())
+                    ->map(fn ($edge) => $targets->get(self::idtostr($edge->r_to)))
+                    ->filter()->values();
+                $node->setLoadedRelation((string) $name, $related);
+            }
+
+            $this->preloadTree($targets->values(), $children);
+        }
+    }
+
+    // API-mode direct lookups remain separate from the database query builder.
+    private function apiNode(string $key, string $identifier): ?Node
+    {
+        $target = $this->findApiNode($key, $identifier);
+        if ($target === null) {
+            $query = 'content?'.http_build_query(['locale' => $this->locale, $key => $identifier]);
+            $hash = sha1($query);
+            $nodes = cache()->remember('cms:'.$hash, $this->cacheExpiry(), function () use ($query, $hash) {
+                $response = Http::get(config('actinite.host').'/api/'.config('actinite.branch').'/'.$query)->json('nodes');
+                Redis::lpush('cms:cachekeys', 'cms:'.$hash);
+
+                return $response;
+            });
+            foreach ($nodes as $node) {
+                $this->apiNodes[$node['id']] = $node;
+            }
+            $target = $this->findApiNode($key, $identifier);
+        }
+
+        if ($target === null) {
             return null;
         }
 
-        return new Node($target,$this);
+        return new Node(
+            $this, $target['id'], $target['_definition'], $target['_ref'] ?? null,
+            array_filter($target, fn ($name) => $name !== 'id' && ! str_starts_with((string) $name, '_'), ARRAY_FILTER_USE_KEY),
+            $target['_relations'] ?? [], apiMode: true,
+            systemFields: array_filter(Arr::except($target, ['_definition', '_ref', '_relations']), fn ($name) => str_starts_with((string) $name, '_'), ARRAY_FILTER_USE_KEY),
+        );
     }
 
-    public function byRef(string $identifier): ?Node
+    private function findApiNode(string $key, string $identifier): ?array
     {
-        $target = $this->nodes->where('_ref',$identifier)->first();
-
-        if(!$target) {
-
-            if(config('actinite.mode') === 'api') {
-                $this->loadFromApi('parentref',$identifier);
-            } else {
-                $node = $this->publishedNodes()->where('ac_published_nodes._ref',$identifier)->first();
-                if(!$node) {
-                    return null;
-                }
-                $this->load($node->id);
-            }
-
-            $target = $this->nodes->where('_ref',$identifier)->first();
-        }
-
-        return new Node($target,$this);
+        return $key === 'parent'
+            ? ($this->apiNodes[$identifier] ?? null)
+            : collect($this->apiNodes)->firstWhere('_ref', $identifier);
     }
 
-    private function load(string|int $nodeId)
+    private function cacheExpiry()
     {
-        $intId = is_int($nodeId) ? $nodeId : static::strtoid($nodeId);
-
-        // Both lookup paths must use decimal IDs: a base-62 ID can also look numeric.
-        $query = "db3:content?locale={$this->locale}&id={$intId}";
-        $hash = sha1($query);
-
-        $nodes = cache()->remember('cms:'.$hash,$this->cacheExpiry(),function() use ($intId,$hash) {
-
-            $relations = DB::table('ac_published_relations')
-                ->where('r_from',$intId)
-                ->get();
-
-            $relations = $relations->merge(DB::table('ac_published_relations')
-                ->whereIn('r_from',$relations->pluck('r_to'))->get()
-            );
-
-            $nodes = $this->publishedNodes()
-                ->whereIn('ac_published_nodes.id',$relations->pluck('r_to')->merge([$intId])->unique())
-                ->get();
-
-            $content = DB::table('ac_published_content')
-                ->where('locale',$this->locale)
-                ->whereIn('node_id',$nodes->pluck('id'))
-                ->get();
-
-            $response = [];
-
-            foreach($nodes as $node) {
-
-                $id = self::idtostr($node->id);
-
-                $data = [
-                    'id' => $id,
-                    '_definition' => $node->_definition,
-                    '_ref' => $node->_ref,
-                    ...$content->where('node_id', $node->id)->reduce(fn ($carry, $item) => [...$carry, $item->field => $item->content], []),
-                    '_relations' => $relations->where('r_from', $node->id)
-                        ->sortBy('r_order')
-                        ->reduce(fn ($carry, $item) => [
-                            ...$carry,
-                            $item->r_name => [...($carry[$item->r_name] ?? []), self::idtostr($item->r_to)],
-                        ], []),
-                ];
-
-                $response[] = $data;
-            }
-
-            Redis::lpush('cms:cachekeys','cms:'.$hash);
-            return $response;
-        });
-
-        foreach($nodes as $node) {
-            $this->nodes->put($node['id'],$node);
-        }
-    }
-
-
-    private function publishedNodes(): Builder
-    {
-        return DB::table('ac_published_nodes')
-            ->join('ac_published_locales', 'ac_published_locales.node_id', '=', 'ac_published_nodes.id')
-            ->where('ac_published_locales.locale', $this->locale)
-            ->select('ac_published_nodes.*');
-    }
-
-    public function reverseRelation(string $r_slug, string $r_to): Collection
-    {
-        $response = collect();
-        foreach($this->nodes as $node) {
-            if($related = Arr::get($node,'_relations.'.$r_slug)) {
-                if(in_array($r_to,$related)) {
-                    $response[] = new Node($node,$this);
-                }
-            }
-        }
-
-        return $response;
-    }
-
-    private function loadFromApi(string $key, string $identifier): void
-    {
-        $query = "content?locale={$this->locale}&{$key}={$identifier}";
-        $hash = sha1($query);
-
-        $data = cache()->remember('cms:'.$hash,$this->cacheExpiry(),function() use ($query,$hash) {
-            $response = Http::get(config('actinite.host').'/api/'.config('actinite.branch').'/'.$query)->json('nodes');
-
-            Redis::lpush('cms:cachekeys','cms:'.$hash);
-            return $response;
-        });
-
-        foreach($data as $node) {
-            $this->nodes->put($node['id'],$node);
-        }
-
-    }
-
-    public function query(string $query): ActiniteQuery
-    {
-        parse_str($query,$params);
-
-        $query = new ActiniteQuery($this->locale);
-        $query->setParams($params);
-
-        return $query;
-    }
-
-    private function cacheExpiry() {
-        return match(app()->environment()) {
+        return match (app()->environment()) {
             'local' => now()->addSeconds(10),
             'stage' => now()->addMinutes(5),
             default => now()->addMinutes(30),

@@ -30,8 +30,8 @@ class ActiniteClientTest extends TestCase
 
         $this->assertInstanceOf(Node::class, $conference);
         $this->assertSame('Conference 2026', $conference->title);
-        $this->assertSame($conference->data, $client->byId($conference->id)->data);
-        $this->assertSame($conference->data, $client->byRef('conference.2026')->data);
+        $this->assertEquals($conference->jsonSerialize(), $client->byId($conference->id)->jsonSerialize());
+        $this->assertEquals($conference->jsonSerialize(), $client->byRef('conference.2026')->jsonSerialize());
     }
 
     public function test_unknown_ids_and_references_return_null(): void
@@ -61,8 +61,8 @@ class ActiniteClientTest extends TestCase
         $client = new ActiniteClient('en_GB');
         $speaker = $client->byRef('conference.2026')->speakers->first();
 
-        $this->assertSame($speaker->data, $client->byId($speaker->id)->data);
-        $this->assertSame($speaker->data, $client->byRef('speaker.ada')->data);
+        $this->assertEquals($speaker->jsonSerialize(), $client->byId($speaker->id)->jsonSerialize());
+        $this->assertEquals($speaker->jsonSerialize(), $client->byRef('speaker.ada')->jsonSerialize());
     }
 
     public function test_missing_fields_and_relations_return_null(): void
@@ -73,7 +73,7 @@ class ActiniteClientTest extends TestCase
         $this->assertNull($speaker->unknown_relation);
     }
 
-    public function test_clients_read_exact_locale_content_and_keep_their_caches_separate(): void
+    public function test_clients_read_exact_locale_content_independently(): void
     {
         $english = new ActiniteClient('en_GB');
         $french = new ActiniteClient('fr_FR');
@@ -137,13 +137,13 @@ class ActiniteClientTest extends TestCase
         $this->assertCount(0, $speaker->organisation);
     }
 
-    public function test_decimal_and_base_62_lookups_do_not_collide_in_the_shared_cache(): void
+    public function test_reference_and_base_62_lookups_identify_different_nodes(): void
     {
         $this->assertSame('Conference 2025', (new ActiniteClient('en_GB'))->byRef('conference.2025')->title);
         $this->assertSame('Conference 2026', (new ActiniteClient('en_GB'))->byId('10')?->title);
     }
 
-    public function test_base_62_and_decimal_lookups_do_not_collide_in_the_shared_cache(): void
+    public function test_base_62_and_reference_lookups_identify_different_nodes(): void
     {
         $this->assertSame('Conference 2026', (new ActiniteClient('en_GB'))->byId('10')->title);
         $this->assertSame('Conference 2025', (new ActiniteClient('en_GB'))->byRef('conference.2025')?->title);

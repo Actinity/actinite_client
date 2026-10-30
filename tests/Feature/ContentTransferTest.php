@@ -56,7 +56,7 @@ class ContentTransferTest extends TestCase
         }
     }
 
-    public function test_dump_and_load_restore_content_relations_locales_and_clear_cached_reads(): void
+    public function test_dump_and_load_restore_content_relations_and_locales_after_replacement(): void
     {
         $expected = $this->snapshot();
         $this->artisan('act:dump')->assertSuccessful();

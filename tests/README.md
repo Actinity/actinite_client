@@ -30,6 +30,7 @@ Definitions are node metadata and do not require a separate definition registry.
 The 2026 conference relates to speakers in an intentionally different insertion
 order from `r_order`. Ada and Grace relate to an organisation. Unpublished nodes
 include translated content to demonstrate that content alone does not grant visibility.
+The organisation links back to its members, forming cycles for traversal tests.
 The conference description includes Unicode, quotes, commas, a backslash and newlines.
 
 ## Behaviour covered
@@ -39,14 +40,27 @@ The conference description includes Unicode, quotes, commas, a backslash and new
 - Content is read only for the exact locale. The authoring system applies fallback
   before exporting; missing fields remain null here.
 - Relations preserve `r_order` and omit unpublished targets.
-- Cache entries are isolated by locale and identify the same database node
-  consistently across both lookup methods.
+- Root, outgoing and incoming queries, relationship predicates and eager loading
+  require publication in the client's locale, including intermediate nodes.
+- Lazy builders support exact definition sets, text predicates, stable ordering,
+  independent terminal operations and explicit cloning for query branches.
+- Relationship filters produce unique roots and never replace complete relationship
+  property results. Eager loading batches reads and handles finite cyclic paths.
+- Explicit accessors handle metadata/field/relationship name collisions. Invalid
+  slugs, paths and query arguments are rejected. Content field slugs cannot be `id`
+  or start with an underscore. Nodes are read-only and serialize to flat JSON with
+  `id`, `_definition`, `_ref`, `_relations` and content fields together.
+- `_relations` is null or an object of ordered, locale-published target ID arrays.
+  Numeric names remain object keys; serialization never loads related objects or
+  changes with relationship filtering or preloading.
+- Database queries do not share cached graph state. API-mode direct lookups and
+  response-cache invalidation are tested with HTTP fakes.
 - Dump/load preserves all four content tables, including nullable references,
   multilingual text and the string `"0"`. Only node primary keys are preserved;
   primary keys for content, locales and relations can be regenerated.
-- Load replaces existing data and invalidates cached reads. Empty tables and
-  datasets larger than the command chunk sizes are covered.
+- Load replaces existing data. Empty tables and datasets larger than the command
+  chunk sizes are covered.
 
 Empty strings are invalid content and are not included in the fixtures. Empty CSV
-cells represent null values for nullable columns. These tests do not cover the
-legacy `query()` path, API mode or remote fetching.
+cells represent null values for nullable columns. The legacy `query()` path has
+been removed. Remote fetching and fluent API-mode queries are outside this suite.
